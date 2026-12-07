@@ -190,6 +190,26 @@ def get_projects_data(project_id):
         logger.warning(f"No project found for ID {project_id}")
         return None
 
+def get_project_custom_field_value(project_id, field_label):
+    sql_meta = (
+        "SELECT FIELD_NAME_ FROM PAS_PROJECT_CUSTOM_FIELDS_METADATA "
+        f"WHERE FIELD_LABEL_ = '{field_label}';"
+    )
+    meta_result = db_runner.run_query(sql_meta)
+    if not meta_result or not isinstance(meta_result, list) or not meta_result[0].get('FIELD_NAME_'):
+        logger.info("No project custom field metadata found for '%s'", field_label)
+        return None
+
+    field_name = meta_result[0]['FIELD_NAME_']
+    sql_value = (
+        f"SELECT {field_name} AS fieldValue FROM PAS_PROJECT_CUSTOM_FIELDS "
+        f"WHERE PROJECT_ID_ = {project_id};"
+    )
+    result = db_runner.run_query(sql_value)
+    if result and isinstance(result, list) and result[0].get('fieldValue') is not None:
+        return result[0]['fieldValue']
+    return None
+
 def get_inventory_name(inventory_id):
     sql = f"SELECT NAME_ AS invName FROM PSE_INVENTORY_GROUPS WHERE ID_ = {inventory_id};"
     return db_runner.run_query(sql)
