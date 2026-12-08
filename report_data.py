@@ -78,6 +78,11 @@ def gather_data_for_report(projectID, reportData):
     inventoryLinks = []
     project_Name = report_data_db.get_projects_data(projectID)
     topLevelProjectName = project_Name
+    topLevelProjectID = projectID
+    project_custom_fields = [
+        ("Country of Origin", report_data_db.get_project_custom_field_value(projectID, "Country of Origin")),
+        ("Application Type", report_data_db.get_project_custom_field_value(projectID, "Application Type")),
+    ]
     documentName = project_Name.replace(" ", "_")
     documentNamespace  = f"{namespaceMap}-{documentName}-{str(uuid.uuid1())}"
     
@@ -933,6 +938,22 @@ def gather_data_for_report(projectID, reportData):
     if organization_info_node["spdxId"] not in added_spdx_ids:
         reportDetails["@graph"].append(organization_info_node)
         added_spdx_ids.add(organization_info_node["spdxId"])
+
+    for field_label, field_value in project_custom_fields:
+        if field_value is None or not str(field_value).strip():
+            continue
+        safe_label = re.sub(r'[^a-zA-Z0-9]', '-', field_label)
+        annotation_spdx_id = f"{namespaceMap}Project-{topLevelProjectID}-Annotation-{safe_label}"
+        annotation_node = {
+            "spdxId": annotation_spdx_id,
+            "type": "Annotation",
+            "annotationType": "other",
+            "subject": documentNamespace,
+            "statement": f"{field_label}: {str(field_value).strip()}",
+            "creationInfo": "_:creationInfo_0"
+        }
+        reportDetails["@graph"].append(annotation_node)
+        added_spdx_ids.add(annotation_spdx_id)
 
     reportData["topLevelProjectName"] = topLevelProjectName
     reportData["reportDetails"] = reportDetails
